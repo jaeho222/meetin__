@@ -166,6 +166,17 @@ async def rejoin(slug: str, body: SessionIn, pool: Pool, response: Response) -> 
     return SessionOut(id=body.participant_id)
 
 
+async def require_me(conn: asyncpg.Connection, request: Request, slug: str) -> tuple[int, int]:
+    """입장한 사람만 통과. (모임 번호, 참여자 번호)를 돌려준다."""
+    meeting = await find_meeting(conn, slug)
+    me = await conn.fetchval(
+        "SELECT id FROM participant WHERE id = $1 AND meeting_id = $2", read_cookie(request, "me", slug), meeting["id"]
+    )
+    if me is None:
+        raise ApiError(401, "not_joined", "입장하지 않음")
+    return meeting["id"], me
+
+
 async def touch(conn: asyncpg.Connection | asyncpg.Pool, meeting_id: int) -> None:
     """마지막 활동 시각을 갱신한다. 90일 자동 삭제의 기준이 된다."""
     await conn.execute("UPDATE meeting SET last_activity_at = now() WHERE id = $1", meeting_id)

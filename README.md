@@ -5,7 +5,7 @@
 각자 갈 만한 지역을 지도에 칠하고, 겹쳐 보고, 만날 지역을 정하는 서비스. when2meet의 지역 버전.
 지역이 정해지면 이름의 빈칸이 채워진다. `meetin__` → `meetin 대전` (개발 예정)
 
-현재 상태: 모임 만들기, 입장, 재입장까지 됨. 색칠과 결과는 만드는 중.
+현재 상태: 모임 만들기, 입장, 색칠까지 됨. 결과 보기와 지역 결정은 만드는 중.
 
 ## 실행
 
@@ -31,6 +31,7 @@ DB 직접 보기: `docker compose exec db psql -U app`
 ```
 docker compose exec backend pytest
 docker compose exec backend ruff check .
+docker compose exec frontend npm test
 docker compose exec frontend npm run build
 ```
 
