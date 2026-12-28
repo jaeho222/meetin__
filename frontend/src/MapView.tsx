@@ -11,6 +11,8 @@ type Props = {
   onTap?: (cell: Cell) => void
   /** 이 도시 이름만 보여준다 (도시 고르기 화면) */
   labelOnly?: (cell: Cell) => boolean
+  /** 테두리로 강조할 칸 */
+  highlight?: string
   children?: ReactNode
 }
 type Point = { x: number; y: number }
@@ -35,7 +37,7 @@ const Region = memo(({ code, d, fill }: { code: string; d: string; fill: string 
   <path data-code={code} d={d} style={{ fill }} />
 ))
 
-export function MapView({ map, fillOf, brush, onTap, labelOnly, children }: Props) {
+export function MapView({ map, fillOf, brush, onTap, labelOnly, highlight, children }: Props) {
   const svg = useRef<SVGSVGElement>(null)
   const [size, setSize] = useState<Size>({ w: 0, h: 0 })
   const [view, setView] = useState<View>()
@@ -43,6 +45,7 @@ export function MapView({ map, fillOf, brush, onTap, labelOnly, children }: Prop
   const gesture = useRef<{ kind: 'paint' | 'pan' | 'pinch' | 'none'; start: Point; moved: boolean }>(null)
 
   const national = map.code === 'KR'
+  const outlined = highlight && map.cells.find((c) => c.code === highlight)
   const full = fullBox(map)
   const pad = { top: national ? 108 : 60, bottom: 44 }
   const cells = useRef(new Map<string, Cell>())
@@ -176,6 +179,7 @@ export function MapView({ map, fillOf, brush, onTap, labelOnly, children }: Prop
         {map.cells.map((c) => (
           <Region key={c.code} code={c.code} d={c.d} fill={fillOf(c)} />
         ))}
+        {outlined && <path className="highlight" d={outlined.d} />}
         {view && (
           <g className="labels" style={{ fontSize: LABEL_PX * view.scale }}>
             {map.cells.map((c) => {

@@ -10,6 +10,7 @@
   --l2: light-dark(#3fae45, #4fc257);
   --l1: light-dark(#b9e68f, #c3eb9d);
   --l0: light-dark(#cfcfcf, #4a4a4a);
+  --pin: light-dark(#00c, #9bf);
   --off: light-dark(#efefef, #2e2e2e);
   font: 16px/1.4 Arial, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
 }
@@ -38,15 +39,20 @@ form > .go { margin-top: 8px; }
 
 /* 모임 화면: 지도가 남는 공간을 채우고, 아래(넓은 화면은 오른쪽)에 입력 칸 */
 .app { height: 100vh; height: 100dvh; display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); overflow: hidden; }
-.app header { display: flex; align-items: baseline; gap: 10px; padding: 8px 16px; border-bottom: 1px solid var(--line); }
-.app header h1 { margin: 0; font-size: 18px; }
-.app header span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 12px 6px 16px; border-bottom: 1px solid var(--line); }
+.app header h1 { margin: 0; font-size: 18px; line-height: 1.25; overflow-wrap: anywhere; }
+.app header span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.tabs { display: flex; flex: none; }
+.tabs button { min-height: 40px; }
+.tabs button + button { border-left: 0; }
+.tabs button[aria-selected='true'] { background: var(--ink); color: var(--bg); font-weight: 700; }
 .panel { max-height: 50vh; max-height: 50dvh; overflow-y: auto; border-top: 1px solid var(--line); padding: 12px 16px max(12px, env(safe-area-inset-bottom)); }
+.panel.tall { height: 50vh; height: 50dvh; }
 .panel h2:first-child { margin-top: 0; }
 @media (min-width: 860px) {
   .app { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 380px; }
   .app header { grid-column: 1 / -1; }
-  .panel { max-height: none; border-top: 0; border-left: 1px solid var(--line); padding: 20px; }
+  .panel, .panel.tall { height: auto; max-height: none; border-top: 0; border-left: 1px solid var(--line); padding: 20px; }
 }
 
 .stage { position: relative; overflow: hidden; }
@@ -73,3 +79,21 @@ form > .go { margin-top: 8px; }
 .brushes i { width: 100%; max-width: 64px; height: 22px; border: 1px solid var(--edge); }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; }
 .row .error { margin: 0; }
+
+.map path.highlight { fill: none; stroke: var(--pin); stroke-width: 3; pointer-events: none; }
+.panel h2 i, .detail i, .dots i { display: inline-block; width: 16px; height: 16px; border: 1px solid var(--edge); vertical-align: -2px; }
+.detail i, .dots i { border-radius: 50%; }
+.decided { border: 3px solid var(--ink); padding: 12px 14px; margin-bottom: 12px; }
+.decided strong { display: block; font-size: 24px; line-height: 1.2; }
+.decided p { margin: 4px 0 0; }
+.decided .row { margin-bottom: 0; }
+.detail { border: 1px solid var(--edge); padding: 12px 14px; margin-bottom: 12px; }
+.detail h2 { font-size: 20px; }
+.detail li { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 3px 0; }
+.people > span { border: 1px solid var(--line); padding: 8px 12px; }
+.people .out { opacity: 0.55; text-decoration: line-through; }
+.rank { list-style: none; margin: 0 0 8px; padding: 0; }
+.rank button { display: grid; grid-template-columns: 1.6em minmax(0, 1fr) auto; gap: 8px; align-items: center; width: 100%; padding: 6px 0; background: none; border-width: 0 0 1px; border-color: var(--line); text-align: left; }
+.rank button[aria-pressed='true'] { background: none; color: var(--ink); border-color: var(--pin); }
+.rank b { font-size: 17px; }
+.dots { display: flex; flex-wrap: wrap; gap: 3px; max-width: 152px; justify-content: flex-end; }
