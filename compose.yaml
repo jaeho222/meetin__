@@ -1,0 +1,47 @@
+# 개발용 실행: docker compose up --build
+name: meetin
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_DB: app
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-devpassword}
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: [db-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d app"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql://app:${POSTGRES_PASSWORD:-devpassword}@db:5432/app
+      WATCHFILES_FORCE_POLLING: "true"   # 윈도우에서 파일 변경 감지
+    # 시작할 때마다: 테이블 만들기 -> 지역 데이터 넣기 -> 서버 실행
+    command: sh -c "alembic upgrade head && python -m app.seed && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+    ports: ["127.0.0.1:8000:8000"]
+    volumes: ["./backend:/code"]
+    depends_on:
+      db: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  frontend:
+    build: ./frontend
+    environment:
+      API_TARGET: http://backend:8000
+      USE_POLLING: "true"
+    ports: ["127.0.0.1:5173:5173"]
+    volumes: ["./frontend:/code", "/code/node_modules"]
+    depends_on:
+      backend: { condition: service_healthy }
+
+volumes:
+  db-data:
