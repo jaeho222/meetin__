@@ -27,6 +27,19 @@ async def load_national(pool: asyncpg.Pool) -> dict[str, NationalRegion]:
     return {r["code"]: NationalRegion(**r) for r in rows}
 
 
+def get_scopes(request: Request) -> dict[str, frozenset[str]]:
+    return request.app.state.scopes
+
+
+async def load_scopes(pool: asyncpg.Pool) -> dict[str, frozenset[str]]:
+    """색칠할 수 있는 범위와 그 안의 칸들. KR(전국)과 도시 85곳."""
+    rows = await pool.fetch(
+        "SELECT parent_code, array_agg(code) AS codes FROM region WHERE parent_code IS NOT NULL GROUP BY parent_code"
+    )
+    return {r["parent_code"]: frozenset(r["codes"]) for r in rows}
+
+
 Conn = Annotated[asyncpg.Connection, Depends(get_conn)]
 Pool = Annotated[asyncpg.Pool, Depends(get_pool)]
 National = Annotated[dict[str, NationalRegion], Depends(get_national)]
+Scopes = Annotated[dict[str, frozenset[str]], Depends(get_scopes)]

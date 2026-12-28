@@ -2,7 +2,7 @@ import { type FormEvent, useState } from 'react'
 import { ApiError, api, errorText, type Participant, type RegionMap } from './api'
 import { personLabel, regionName } from './region'
 
-type Props = { slug: string; map: RegionMap; participants: Participant[]; onJoined: () => Promise<void> }
+type Props = { slug: string; map: RegionMap; participants: Participant[]; onJoined: (isNew: boolean) => Promise<void> }
 
 const onlyDigits = (s: string) => s.replace(/[^0-9]/g, '')
 
@@ -19,12 +19,12 @@ export function JoinForm({ slug, map, participants, onJoined }: Props) {
   const provinces = [...new Set(map.cells.map((c) => c.province || '광역시'))]
   const chosenPerson = participants.find((p) => p.id === chosen)
 
-  async function run(work: () => Promise<unknown>) {
+  async function run(work: () => Promise<unknown>, isNew = false) {
     setBusy(true)
     setError('')
     try {
       await work()
-      await onJoined()
+      await onJoined(isNew)
     } catch (e) {
       if (e instanceof ApiError && e.code === 'same_name') setSameName(e.candidates)
       else setError(errorText(e))
@@ -34,7 +34,7 @@ export function JoinForm({ slug, map, participants, onJoined }: Props) {
   }
 
   const join = (allow_same_name: boolean) =>
-    run(() => api.join(slug, { name, password, origin_code: origin || null, allow_same_name }))
+    run(() => api.join(slug, { name, password, origin_code: origin || null, allow_same_name }), true)
 
   function submitNew(e: FormEvent) {
     e.preventDefault()

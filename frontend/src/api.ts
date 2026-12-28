@@ -7,7 +7,8 @@ export type Cell = {
   y: number
   area: number
   d: string
-  province?: string
+  province?: string // 전국 지도에만 있음. 광역시는 빈 값
+  city?: boolean // 도시 지도가 있는지
 }
 export type RegionMap = { code: string; name: string; width: number; height: number; x0?: number; cells: Cell[] }
 
@@ -20,6 +21,9 @@ export type Participant = {
   excluded: boolean
 }
 export type Meeting = { title: string; delete_after: string; me: number | null; participants: Participant[] }
+export type Level = 0 | 1 | 2 | 3
+export type Levels = Record<string, Level>
+export type Change = { region_code: string; level: Level }
 export type JoinInput = { name: string; password: string; origin_code: string | null; allow_same_name: boolean }
 
 /** 서버가 준 오류. code로 구분한다. 서버에 닿지 못하면 code는 'network'. */
@@ -59,6 +63,15 @@ export const api = {
   join: (slug: string, input: JoinInput) => post<{ id: number }>(`${meetingUrl(slug)}/participants`, input),
   rejoin: (slug: string, participant_id: number, password: string) =>
     post<{ id: number }>(`${meetingUrl(slug)}/session`, { participant_id, password }),
+  myChoices: (slug: string, scope: string) =>
+    request<{ levels: Levels }>(`${meetingUrl(slug)}/my-choices?scope=${encodeURIComponent(scope)}`),
+  saveChoices: (slug: string, changes: Change[]) =>
+    request<null>(`${meetingUrl(slug)}/my-choices`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ changes }),
+      keepalive: true, // 저장 중에 화면을 닫아도 요청은 끝까지 간다
+    }),
 }
 
 const MESSAGES: Record<string, string> = {
@@ -67,6 +80,7 @@ const MESSAGES: Record<string, string> = {
   wrong_password: '비밀번호 틀림',
   meeting_not_found: '없거나 삭제된 모임',
   participant_not_found: '없는 참여자',
+  not_joined: '입장이 풀림. 새로고침 후 다시 입장',
 }
 export const errorText = (e: unknown) =>
   (e instanceof ApiError && MESSAGES[e.code]) || '문제가 생김. 잠시 뒤 다시 시도'

@@ -49,6 +49,7 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      - run: npm test
       - run: npm run build
 
   docker:                     # README의 실행 방법이 실제로 되는지 확인
