@@ -5,7 +5,7 @@
 각자 갈 만한 지역을 지도에 칠하고, 겹쳐 보고, 만날 지역을 정하는 서비스. when2meet의 지역 버전.
 지역이 정해지면 이름의 빈칸이 채워진다. `meetin__` → `meetin 대전` (개발 예정)
 
-현재 상태: 뼈대 (서버, DB, 화면 연결). 기능은 아직 없음.
+현재 상태: 모임 만들기, 입장, 재입장까지 됨. 색칠과 결과는 만드는 중.
 
 ## 실행
 
@@ -17,10 +17,12 @@ docker compose up --build
 
 | 주소 | 내용 |
 |---|---|
-| http://localhost:5173 | 화면. "서버 연결됨 · 전국 161칸 · 도시 85곳"이 보이면 정상 |
+| http://localhost:5173 | 화면. 모임 이름을 넣고 만들기 |
 | http://localhost:8000/docs | API 문서 (FastAPI가 자동으로 만듦) |
 
 DB 직접 보기: `docker compose exec db psql -U app`
+
+라이브러리가 추가된 수정을 받은 뒤에는 `--build`를 붙여 다시 실행한다.
 
 끄기: `Ctrl+C`. DB 내용까지 지우기: `docker compose down -v`
 

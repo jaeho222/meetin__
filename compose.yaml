@@ -21,6 +21,7 @@ services:
     build: ./backend
     environment:
       DATABASE_URL: postgresql://app:${POSTGRES_PASSWORD:-devpassword}@db:5432/app
+      COOKIE_SECURE: "false"             # 개발은 http라서 끈다. 배포할 때는 켠다
       WATCHFILES_FORCE_POLLING: "true"   # 윈도우에서 파일 변경 감지
     # 시작할 때마다: 테이블 만들기 -> 지역 데이터 넣기 -> 서버 실행
     command: sh -c "alembic upgrade head && python -m app.seed && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"

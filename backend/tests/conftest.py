@@ -8,10 +8,12 @@ from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
 import asyncpg
+import httpx
 import pytest
 
 base = urlsplit(os.environ.get("DATABASE_URL", "postgresql://app:devpassword@localhost:5432/app"))
 TEST_URL = urlunsplit(base._replace(path=base.path + "_test"))
+os.environ["COOKIE_SECURE"] = "false"
 os.environ["DATABASE_URL"] = TEST_URL   # app을 불러오기 전에 바꿔야 한다
 
 
@@ -45,6 +47,32 @@ def client(database):
 
     with TestClient(app) as c:
         yield c
+
+
+class Browser:
+    """쿠키를 따로 가진 브라우저 한 대. 여러 사람이 들어오는 상황을 흉내 낸다."""
+
+    def __init__(self, client):
+        self.client = client
+        self.cookies = httpx.Cookies()
+
+    def request(self, method: str, url: str, **kwargs):
+        self.client.cookies = self.cookies
+        response = self.client.request(method, url, **kwargs)
+        self.cookies = self.client.cookies
+        return response
+
+    def get(self, url: str):
+        return self.request("GET", url)
+
+    def post(self, url: str, **json):
+        return self.request("POST", url, json=json)
+
+
+@pytest.fixture
+def browser(client):
+    """browser()를 부를 때마다 새 브라우저를 연다."""
+    return lambda: Browser(client)
 
 
 @pytest.fixture
