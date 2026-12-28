@@ -20,6 +20,8 @@ docker compose up --build
 | http://localhost:5173 | 화면. "서버 연결됨 · 전국 161칸 · 도시 85곳"이 보이면 정상 |
 | http://localhost:8000/docs | API 문서 (FastAPI가 자동으로 만듦) |
 
+DB 직접 보기: `docker compose exec db psql -U app`
+
 끄기: `Ctrl+C`. DB 내용까지 지우기: `docker compose down -v`
 
 ## 테스트

@@ -8,7 +8,8 @@ services:
       POSTGRES_USER: app
       POSTGRES_DB: app
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-devpassword}
-    ports: ["127.0.0.1:5432:5432"]
+    # 포트를 밖으로 열지 않는다. 서버는 Docker 안에서 db:5432로 접속하고,
+    # 열어두면 컴퓨터에 이미 설치된 PostgreSQL과 부딪힌다.
     volumes: [db-data:/var/lib/postgresql/data]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U app -d app"]
