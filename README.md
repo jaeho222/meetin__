@@ -3,9 +3,9 @@
 모임 장소 결정 서비스
 
 각자 갈 만한 지역을 지도에 칠하고, 겹쳐 보고, 만날 지역을 정하는 서비스. when2meet의 지역 버전.
-지역이 정해지면 이름의 빈칸이 채워진다. `meetin__` → `meetin 대전` (개발 예정)
+지역이 정해지면 이름의 빈칸이 채워진다. `meetin__` → `meetin 대전`
 
-현재 상태: 모임 만들기, 입장, 색칠까지 됨. 결과 보기와 지역 결정은 만드는 중.
+현재 상태: 핵심 기능 완성 (모임 만들기, 입장, 색칠, 결과, 지역 결정). 배포 전.
 
 ## 실행
 
@@ -22,7 +22,7 @@ docker compose up --build
 
 DB 직접 보기: `docker compose exec db psql -U app`
 
-라이브러리가 추가된 수정을 받은 뒤에는 `--build`를 붙여 다시 실행한다.
+라이브러리가 추가된 수정을 받은 뒤에는 `docker compose up --build -V`로 다시 실행한다.
 
 끄기: `Ctrl+C`. DB 내용까지 지우기: `docker compose down -v`
 

@@ -7,15 +7,23 @@ import { MapView } from './MapView'
 import { DeleteNotice } from './Notice'
 import { LEVEL_NAMES, Painter } from './Painter'
 import { personLabel, regionName } from './region'
+import { ResultPanel } from './ResultPanel'
+import { resultColor } from './resultColor'
 import { usePaint } from './usePaint'
+import { useResults } from './useResults'
+
+type Tab = 'mine' | 'results'
 
 export function MeetingPage({ slug }: { slug: string }) {
   const [meeting, setMeeting] = useState<Meeting>()
   const [maps, setMaps] = useState<Record<string, RegionMap>>({})
   const [scope, setScope] = useState<string | undefined>('KR') // undefined면 도시를 고르는 중
+  const [tab, setTab] = useState<Tab>('mine')
+  const [selected, setSelected] = useState<string>()
   const [brush, setBrush] = useState<Level>(3)
   const [error, setError] = useState<unknown>()
   const [toast, showToast] = useToast()
+  const panel = useRef<HTMLElement>(null)
 
   const load = useCallback(async () => {
     const next = await api.meeting(slug)
@@ -25,6 +33,12 @@ export function MeetingPage({ slug }: { slug: string }) {
 
   useEffect(() => {
     load().catch(setError)
+    // 다른 화면에 갔다 오면 참여자와 결정된 곳을 새로 받는다. 실패하면 보던 내용을 그대로 둔다
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') load().catch(() => {})
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
   }, [load])
 
   const mapCode = scope ?? 'KR'
@@ -34,11 +48,18 @@ export function MeetingPage({ slug }: { slug: string }) {
   }, [mapCode, needMap])
 
   useEffect(() => {
-    if (meeting) document.title = `${meeting.title} - meetin__`
+    if (meeting) document.title = `${meeting.title} - ${logo(meeting.place)}`
   }, [meeting])
 
   const me = meeting?.participants.find((p) => p.id === meeting.me)
   const paint = usePaint(slug, scope, !!me)
+  const saving = paint.save.state === 'saving' || paint.save.state === 'retrying'
+  const { results, error: resultError, refresh } = useResults(slug, tab === 'results' ? scope : undefined, saving)
+
+  // 결과를 새로 받으면 참여자 목록과 결정된 곳도 최신으로 맞춘다
+  useEffect(() => {
+    if (results) setMeeting((m) => m && { ...m, participants: results.participants, place: results.place })
+  }, [results])
 
   if (error)
     return (
@@ -66,29 +87,57 @@ export function MeetingPage({ slug }: { slug: string }) {
     showToast(origin ? '출발지 기준 자동 색칠. 바꿀 곳만 수정' : '갈 수 있는 지역 색칠', 5000)
   }
 
-  const fillOf = (c: Cell) =>
-    picking ? (c.city ? 'var(--l2)' : 'var(--off)') : paint.levels ? `var(--l${paint.levels[c.code] ?? 0})` : 'var(--bg)'
+  function go(nextScope: string | undefined, nextTab = tab) {
+    setScope(nextScope)
+    setTab(nextTab)
+    setSelected(undefined)
+  }
+
+  function select(code: string) {
+    setSelected(code)
+    panel.current?.scrollTo({ top: 0 }) // 누가 무엇을 골랐는지가 맨 위에 나온다
+  }
+
+  const resultOf = new Map(results?.regions.map((r) => [r.code, r]))
+  function fillOf(c: Cell) {
+    if (picking) return c.city ? 'var(--l2)' : 'var(--off)'
+    if (tab === 'results') return resultColor(resultOf.get(c.code), results?.counted.length ?? 0)
+    return paint.levels ? `var(--l${paint.levels[c.code] ?? 0})` : 'var(--bg)'
+  }
 
   function tap(c: Cell) {
-    if (!picking) {
-      if (!me) showToast('이름 먼저 입력')
-    } else if (c.city) setScope(c.code)
-    else showToast('군 지역은 전국 지도에서만')
+    if (picking) {
+      if (c.city) go(c.code)
+      else showToast('군 지역은 전국 지도에서만')
+    } else if (tab === 'results') {
+      if (resultOf.has(c.code)) select(c.code)
+    } else if (!me) showToast('이름 먼저 입력')
   }
 
   return (
     <div className="app">
       <header>
-        <h1>meetin__</h1>
-        <span>{meeting.title}</span>
+        <div>
+          <h1>{logo(meeting.place)}</h1>
+          <span>{meeting.title}</span>
+        </div>
+        <div className="tabs" role="tablist">
+          <button type="button" role="tab" aria-selected={tab === 'mine'} onClick={() => go(scope, 'mine')}>
+            내 지역
+          </button>
+          <button type="button" role="tab" aria-selected={tab === 'results'} onClick={() => go(scope, 'results')}>
+            전체 결과
+          </button>
+        </div>
       </header>
       <MapView
         map={map}
         fillOf={fillOf}
         labelOnly={picking ? (c) => !!c.city : undefined}
         onTap={tap}
+        highlight={tab === 'results' && !picking ? (selected ?? results?.decision?.region_code) : undefined}
         brush={
-          paint.levels && !picking && map.code === scope
+          tab === 'mine' && paint.levels && !picking && map.code === scope
             ? {
                 begin: paint.begin,
                 end: paint.end,
@@ -105,13 +154,13 @@ export function MeetingPage({ slug }: { slug: string }) {
           <select
             aria-label="지도 범위"
             value={scope === 'KR' ? '전국' : '도시'}
-            onChange={(e) => setScope(e.target.value === '전국' ? 'KR' : undefined)}
+            onChange={(e) => go(e.target.value === '전국' ? 'KR' : undefined)}
           >
             <option>전국</option>
             <option>도시</option>
           </select>
           {scope !== 'KR' && (
-            <select aria-label="도시" value={scope ?? ''} onChange={(e) => setScope(e.target.value || undefined)}>
+            <select aria-label="도시" value={scope ?? ''} onChange={(e) => go(e.target.value || undefined)}>
               <option value="">도시를 선택해주세요</option>
               {citiesByProvince(national).map(([province, cities]) => (
                 <optgroup key={province} label={province}>
@@ -129,9 +178,28 @@ export function MeetingPage({ slug }: { slug: string }) {
           {toast}
         </div>
       </MapView>
-      <section className="panel" aria-label="입력">
+      <section ref={panel} className={tab === 'results' ? 'panel tall' : 'panel'} aria-label={tab === 'results' ? '결과' : '입력'}>
         {picking ? (
-          <CityList national={national} onPick={setScope} />
+          <CityList national={national} onPick={go} />
+        ) : tab === 'results' ? (
+          results && map.code === scope ? (
+            <ResultPanel
+              key={scope}
+              slug={slug}
+              title={meeting.title}
+              national={national}
+              map={map}
+              results={results}
+              me={me}
+              selected={selected}
+              onSelect={select}
+              onChanged={refresh}
+              onEnterCity={(code) => go(code, me ? 'mine' : 'results')}
+              toast={showToast}
+            />
+          ) : (
+            <p role={resultError ? 'alert' : undefined}>{resultError ? errorText(resultError) : '불러오는 중'}</p>
+          )
         ) : me ? (
           <>
             <Painter paint={paint} brush={brush} onBrush={setBrush} />
@@ -149,6 +217,9 @@ export function MeetingPage({ slug }: { slug: string }) {
     </div>
   )
 }
+
+/** 지역이 정해지면 빈칸이 채워진다. meetin__ -> meetin 대전 */
+const logo = (place: string | null) => (place ? `meetin ${place}` : 'meetin__')
 
 /** 잠깐 보였다 사라지는 안내 */
 function useToast() {

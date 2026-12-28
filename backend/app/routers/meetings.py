@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field, StringConstraints
 from app.db import Conn, National, Pool
 from app.draft import draft_level
 from app.errors import ApiError
+from app.place import decided_place
 from app.security import hash_password, read_cookie, set_cookie, verify_password
 
 router = APIRouter()
@@ -44,6 +45,7 @@ class ParticipantOut(BaseModel):
 
 class MeetingOut(BaseModel):
     title: str
+    place: str | None        # 결정된 곳. 화면의 meetin__ 빈칸을 채운다
     delete_after: date
     me: int | None
     participants: list[ParticipantOut]
@@ -77,6 +79,14 @@ async def find_meeting(conn: asyncpg.Connection | asyncpg.Pool, slug: str) -> as
     return row
 
 
+async def list_participants(conn: asyncpg.Connection, meeting_id: int) -> list[ParticipantOut]:
+    rows = await conn.fetch(
+        "SELECT id, name, icon, origin_code, is_host, excluded FROM participant WHERE meeting_id = $1 ORDER BY id",
+        meeting_id,
+    )
+    return [ParticipantOut(**r) for r in rows]
+
+
 @router.post("", status_code=201)
 async def create_meeting(body: MeetingIn, conn: Conn, response: Response) -> MeetingCreated:
     slug = secrets.token_urlsafe(16)      # 추측할 수 없는 22자
@@ -90,17 +100,15 @@ async def create_meeting(body: MeetingIn, conn: Conn, response: Response) -> Mee
 @router.get("/{slug}")
 async def get_meeting(slug: str, conn: Conn, request: Request) -> MeetingOut:
     meeting = await find_meeting(conn, slug)
-    rows = await conn.fetch(
-        "SELECT id, name, icon, origin_code, is_host, excluded FROM participant WHERE meeting_id = $1 ORDER BY id",
-        meeting["id"],
-    )
+    people = await list_participants(conn, meeting["id"])
     me = read_cookie(request, "me", slug)
     last_day = meeting["last_activity_at"].astimezone(ZoneInfo("Asia/Seoul")).date()
     return MeetingOut(
         title=meeting["title"],
+        place=await decided_place(conn, meeting["id"]),
         delete_after=last_day + timedelta(days=KEEP_DAYS),
-        me=me if any(r["id"] == me for r in rows) else None,
-        participants=[ParticipantOut(**r) for r in rows],
+        me=me if any(p.id == me for p in people) else None,
+        participants=people,
     )
 
 
