@@ -12,11 +12,11 @@ from app.db import Conn, National, Pool
 from app.draft import draft_level
 from app.errors import ApiError
 from app.place import decided_place
+from app.purge import KEEP_DAYS
 from app.security import hash_password, read_cookie, set_cookie, verify_password
 
 router = APIRouter()
 
-KEEP_DAYS = 90
 ICONS = ["🦊", "🐻", "🐰", "🐯", "🐼", "🐸", "🦉", "🐳", "🦌", "🐧"]
 EXTRA_ICON = "🐾"
 

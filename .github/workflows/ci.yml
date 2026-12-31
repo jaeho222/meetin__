@@ -65,3 +65,46 @@ jobs:
       - run: docker compose exec -T backend pytest
       - if: failure()
         run: docker compose logs
+
+  prod:                       # 배포할 때와 똑같이 HTTPS로 켜서 확인하고, main이면 이미지를 올린다
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      DOMAIN: localhost
+      POSTGRES_PASSWORD: ci-password
+      SECRET_KEY: ci-only-secret-key-0123456789abcdef
+      TAG: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash -n deploy/setup.sh deploy/update.sh && shellcheck deploy/*.sh
+      - run: docker compose -f compose.prod.yaml build
+      - run: docker compose -f compose.prod.yaml up --detach --no-build --wait --wait-timeout 180
+      - name: 모임을 만들고 입장해서 색칠과 결과까지 확인
+        run: python3 deploy/smoke_test.py https://localhost
+      - name: 메모리 사용량
+        run: docker stats --no-stream --format 'table {{.Name}}\t{{.MemUsage}}'
+      - if: failure()
+        run: docker compose -f compose.prod.yaml logs
+      - name: 이미지 올리기
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          for name in backend web; do
+            docker push "ghcr.io/jaeho222/meetin-$name:$TAG"
+          done
+
+  publish:                    # 모든 검사를 통과한 버전만 latest가 된다
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [backend, frontend, docker, prod]
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+    steps:
+      - run: |
+          echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          for name in backend web; do
+            image="ghcr.io/jaeho222/meetin-$name"
+            docker buildx imagetools create --tag "$image:latest" "$image:${{ github.sha }}"
+          done
