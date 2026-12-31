@@ -72,6 +72,7 @@ jobs:
       contents: read
       packages: write
     env:
+      COMPOSE_FILE: compose.prod.yaml:deploy/ci.yaml
       DOMAIN: localhost
       POSTGRES_PASSWORD: ci-password
       SECRET_KEY: ci-only-secret-key-0123456789abcdef
@@ -79,20 +80,25 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: bash -n deploy/setup.sh deploy/update.sh && shellcheck deploy/*.sh
-      - run: docker compose -f compose.prod.yaml build
-      - run: docker compose -f compose.prod.yaml up --detach --no-build --wait --wait-timeout 180
+      - run: docker compose build
+      - run: docker compose up --detach --no-build --wait --wait-timeout 180
       - name: 모임을 만들고 입장해서 색칠과 결과까지 확인
         run: python3 deploy/smoke_test.py https://localhost
       - name: 메모리 사용량
         run: docker stats --no-stream --format 'table {{.Name}}\t{{.MemUsage}}'
       - if: failure()
-        run: docker compose -f compose.prod.yaml logs
+        run: docker compose logs
       - name: 이미지 올리기
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
           for name in backend web; do
-            docker push "ghcr.io/jaeho222/meetin-$name:$TAG"
+            # 저장소가 방금 받은 파일을 못 찾는다고 거절할 때가 있어(blob unknown) 세 번까지 다시 한다
+            for try in 1 2 3; do
+              docker push "ghcr.io/jaeho222/meetin-$name:$TAG" && break
+              [ "$try" -lt 3 ] || exit 1
+              sleep 10
+            done
           done
 
   publish:                    # 모든 검사를 통과한 버전만 latest가 된다
