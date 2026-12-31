@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { api, errorText, type Participant, type RegionMap, type RegionResult, type Results } from './api'
 import { LEVEL_NAMES } from './Painter'
-import { personLabel, regionName } from './region'
+import { personLabels, regionName } from './region'
 
 type Props = {
   slug: string
@@ -27,6 +27,7 @@ export function ResultPanel(props: Props) {
   const [copyText, setCopyText] = useState('')
 
   const { decision, participants, regions } = results
+  const labels = personLabels(national, participants)
   const byId = new Map(participants.map((p) => [p.id, p]))
   const counted = results.counted.flatMap((id) => byId.get(id) ?? [])
   const nameOf = (code: string) => {
@@ -78,7 +79,7 @@ export function ResultPanel(props: Props) {
   )
   const whoCannot = (r: RegionResult) => {
     const p = counted[r.levels.indexOf(0)]
-    return p ? `${personLabel(national, p)} 불가` : ''
+    return p ? `${labels.get(p.id)} 불가` : ''
   }
 
   return (
@@ -108,14 +109,14 @@ export function ResultPanel(props: Props) {
 
       {shown && (
         <div className="detail">
-          <h2>{nameOf(shown.code)}</h2>
+          {shown.code !== decision?.region_code && <h2>{nameOf(shown.code)}</h2>}
           <ul>
             {counted.map((p, i) => {
               const level = shown.levels[i] ?? 0
               return (
                 <li key={p.id}>
                   <i style={{ background: `var(--l${level})` }} />
-                  <span>{personLabel(national, p)}</span>
+                  <span>{labels.get(p.id)}</span>
                   <small>{LEVEL_NAMES[level as 0 | 1 | 2 | 3]}</small>
                 </li>
               )
@@ -137,35 +138,10 @@ export function ResultPanel(props: Props) {
         </div>
       )}
 
-      <div className="people">
-        {participants.map((p) =>
-          me?.is_host ? (
-            <button
-              key={p.id}
-              type="button"
-              className={p.excluded ? 'out' : ''}
-              aria-label={`${personLabel(national, p)} ${p.excluded ? '결과에 넣기' : '결과에서 빼기'}`}
-              disabled={busy}
-              onClick={() => change(() => api.exclude(slug, p.id, !p.excluded))}
-            >
-              {personLabel(national, p)}
-            </button>
-          ) : (
-            <span key={p.id} className={p.excluded ? 'out' : ''}>
-              {personLabel(national, p)}
-            </span>
-          ),
-        )}
-      </div>
-      {me?.is_host && (
-        <p>
-          <small>이름 누르기: 결과에서 빼기/넣기 (방장만)</small>
-        </p>
-      )}
       {results.not_painted.length > 0 && (
         <p>
           <small>
-            미입력: {results.not_painted.flatMap((id) => byId.get(id) ?? []).map((p) => `${p.icon} ${p.name}`).join(', ')}
+            미입력: {results.not_painted.flatMap((id) => byId.get(id) ?? []).map((p) => labels.get(p.id)).join(', ')}
           </small>
         </p>
       )}
@@ -175,7 +151,7 @@ export function ResultPanel(props: Props) {
       ) : (
         <>
           <h2>
-            <i style={{ background: 'var(--l3)' }} /> 모두 가능 ({all.length})
+            모두 가능 ({all.length})
           </h2>
           {all.length ? (
             <ol className="rank">{all.slice(0, more ? LONG : SHORT.all).map((r, i) => row(r, String(i + 1)))}</ol>
@@ -185,7 +161,7 @@ export function ResultPanel(props: Props) {
           {oneOut.length > 0 && (
             <>
               <h2>
-                <i style={{ background: 'var(--off)' }} /> 한 명만 불가
+                한 명만 불가
               </h2>
               <ol className="rank">{oneOut.slice(0, more ? LONG : SHORT.one).map((r) => row(r, '', whoCannot(r)))}</ol>
             </>
@@ -196,6 +172,31 @@ export function ResultPanel(props: Props) {
             </button>
           )}
         </>
+      )}
+
+      <h2>참여자 {participants.length}명</h2>
+      <div className="people">
+        {participants.map((p) =>
+          me?.is_host ? (
+            <button
+              key={p.id}
+              type="button"
+              className={p.excluded ? 'out' : ''}
+              aria-label={`${labels.get(p.id)} ${p.excluded ? '결과에 넣기' : '결과에서 빼기'}`}
+              disabled={busy}
+              onClick={() => change(() => api.exclude(slug, p.id, !p.excluded))}
+            >
+              {labels.get(p.id)}
+            </button>
+          ) : (
+            <span key={p.id} className={p.excluded ? 'out' : ''}>
+              {labels.get(p.id)}
+            </span>
+          ),
+        )}
+      </div>
+      {me?.is_host && (
+        <p className="note">이름 누르기: 결과에서 빼기/넣기 (방장만)</p>
       )}
     </>
   )

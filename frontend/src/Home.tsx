@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from 'react'
 import { api, errorText } from './api'
+import { Logo } from './Logo'
 import { DeleteNotice, MapSource } from './Notice'
 
 export function Home() {
@@ -22,8 +23,8 @@ export function Home() {
   }
 
   return (
-    <main>
-      <h1>meetin__</h1>
+    <main className="home">
+      <Logo />
       <p>각자 갈 수 있는 지역 색칠 → 겹치는 곳 확인</p>
       <form onSubmit={submit}>
         <label>

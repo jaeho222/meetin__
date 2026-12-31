@@ -16,8 +16,13 @@ export function Painter({ paint, brush, onBrush }: Props) {
     <>
       <div className="brushes" role="group" aria-label="색 고르기">
         {BRUSHES.map((l) => (
-          <button key={l} type="button" aria-pressed={l === brush} onClick={() => onBrush(l)}>
-            <i style={{ background: `var(--l${l})` }} />
+          <button
+            key={l}
+            type="button"
+            aria-pressed={l === brush}
+            onClick={() => onBrush(l)}
+            style={{ background: `var(--l${l})`, color: `var(--on${l})` }}
+          >
             {LEVEL_NAMES[l]}
           </button>
         ))}

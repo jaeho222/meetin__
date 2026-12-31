@@ -12,15 +12,21 @@
   --l0: light-dark(#cfcfcf, #4a4a4a);
   --pin: light-dark(#00c, #9bf);
   --off: light-dark(#efefef, #2e2e2e);
+  --on3: #fff;
+  --on2: #000;
+  --on1: #000;
+  --on0: light-dark(#000, #fff);
   font: 16px/1.4 Arial, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
 }
 * { box-sizing: border-box; min-width: 0; }
-body { margin: 0; background: var(--bg); color: var(--ink); }
+body { margin: 0; background: var(--bg); color: var(--ink); word-break: keep-all; }
 main { max-width: 480px; margin: 0 auto; padding: 16px; }
 h1 { font-size: 22px; margin: 0 0 8px; }
 h2 { font-size: 16px; margin: 16px 0 4px; }
 h2 small { font-weight: 400; }
 p { margin: 0 0 8px; }
+.note { font-size: 13px; line-height: 1.35; }
+u { text-decoration-thickness: 2px; text-underline-offset: 3px; }
 ul { margin: 0 0 8px; padding: 0; list-style: none; }
 .title { font-size: 18px; font-weight: 700; overflow-wrap: anywhere; }
 .error { color: var(--error); margin-top: 8px; }
@@ -36,6 +42,17 @@ form > .go { margin-top: 8px; }
 .join { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; align-items: end; }
 .people { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
 [hidden] { display: none !important; }
+
+/* 첫 화면: 위에 붙지 않게 내리고, 글자와 입력 칸을 크게. 안내 문구는 맨 아래 */
+.home { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; max-width: 600px; padding: 16vh 24px 20px; }
+.home h1 { font-size: 44px; line-height: 1.2; margin-bottom: 10px; }
+.home > p { font-size: 18px; margin-bottom: 36px; }
+.home form { margin-bottom: 48px; }
+.home label { font-size: 18px; }
+.home input { min-height: 56px; margin-top: 6px; font-size: 20px; }
+.home .go { min-height: 52px; margin-top: 12px; padding: 0 28px; font-size: 18px; }
+.home > .note { font-size: 13px; margin: 0 0 4px; }
+.home form + .note { margin-top: auto; }
 
 /* 모임 화면: 지도가 남는 공간을 채우고, 아래(넓은 화면은 오른쪽)에 입력 칸 */
 .app { height: 100vh; height: 100dvh; display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); overflow: hidden; }
@@ -61,34 +78,42 @@ form > .go { margin-top: 8px; }
 .map path { stroke: var(--edge); stroke-width: 0.7; vector-effect: non-scaling-stroke; }
 .labels { pointer-events: none; }
 .labels text { text-anchor: middle; dominant-baseline: central; font-weight: 500; fill: var(--ink); paint-order: stroke; stroke: var(--bg); stroke-opacity: 0.75; stroke-width: 0.22em; stroke-linejoin: round; }
-.overlay { position: absolute; inset: 8px 12px auto; display: grid; gap: 6px; justify-items: start; pointer-events: none; }
-.overlay > * { pointer-events: auto; max-width: 100%; }
-.scope { display: flex; gap: 6px; }
-.scope select { width: auto; }
-.zones { display: flex; overflow-x: auto; scrollbar-width: none; }
-.zones button { flex: none; min-height: 40px; padding: 0 10px; font-size: 15px; }
+.overlay { position: absolute; inset: 8px 0 auto 12px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; pointer-events: none; }
+.overlay > * { pointer-events: auto; }
+.scope { display: flex; }
+.scope button { padding: 0 10px; font-size: 15px; }
+.scope button + button { border-left: 0; }
+.scope select { width: auto; max-width: 200px; border-left: 0; font-size: 15px; }
+.zones { display: flex; overflow-x: auto; scrollbar-width: none; padding-right: 12px; }
+.zones button { flex: none; padding: 0 9px; font-size: 15px; background: var(--bg); }
 .zones button + button { border-left: 0; }
-.overlay .toast { order: 1; background: var(--ink); color: var(--bg); padding: 6px 12px; font-size: 15px; pointer-events: none; }
-.zoom { position: absolute; right: 12px; bottom: 12px; display: grid; gap: 6px; }
+.overlay .toast { grid-column: 1 / -1; justify-self: start; background: var(--ink); color: var(--bg); padding: 6px 12px; font-size: 15px; pointer-events: none; }
+.zoom { position: absolute; right: 12px; bottom: 26px; display: grid; }
+.zoom button + button { border-top: 0; }
+.zoom .whole { font-size: 14px; }
 .zoom button { width: 44px; padding: 0; font-size: 22px; }
-.source { position: absolute; left: 6px; bottom: 4px; max-width: calc(100% - 76px); background: var(--bg); padding: 1px 4px; font-size: 13px; line-height: 1.3; pointer-events: none; }
+.source { position: absolute; left: 6px; right: 6px; bottom: 3px; line-height: 1.2; pointer-events: none; }
+.source .note { font-size: 11px; }
 
 .brushes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.brushes button { display: grid; justify-items: center; gap: 5px; padding: 6px 2px; background: var(--bg); border-color: var(--line); font-size: 14px; line-height: 1.2; }
-.brushes button[aria-pressed='true'] { background: var(--bg); color: var(--ink); border-color: var(--ink); outline: 2px solid var(--ink); font-weight: 700; }
-.brushes i { width: 100%; max-width: 64px; height: 22px; border: 1px solid var(--edge); }
+.brushes button { min-height: 48px; padding: 0 2px; font-size: 14px; line-height: 1.2; }
+.brushes button[aria-pressed='true'] { outline: 3px solid var(--ink); outline-offset: 1px; font-weight: 700; }
+.me { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.me small { display: block; }
+.me > div { flex: none; max-width: 60%; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; }
 .row .error { margin: 0; }
 
 .map path.highlight { fill: none; stroke: var(--pin); stroke-width: 3; pointer-events: none; }
-.panel h2 i, .detail i, .dots i { display: inline-block; width: 16px; height: 16px; border: 1px solid var(--edge); vertical-align: -2px; }
-.detail i, .dots i { border-radius: 50%; }
+.map path.highlight.halo { stroke: var(--bg); stroke-width: 6; }
+.detail i, .dots i { display: inline-block; width: 16px; height: 16px; border: 1px solid var(--edge); vertical-align: -2px; }
 .decided { border: 3px solid var(--ink); padding: 12px 14px; margin-bottom: 12px; }
 .decided strong { display: block; font-size: 24px; line-height: 1.2; }
 .decided p { margin: 4px 0 0; }
 .decided .row { margin-bottom: 0; }
-.detail { border: 1px solid var(--edge); padding: 12px 14px; margin-bottom: 12px; }
-.detail h2 { font-size: 20px; }
+.detail { padding-bottom: 12px; margin-bottom: 10px; border-bottom: 1px solid var(--line); }
+.detail .go { margin-top: 8px; }
+.detail h2 { font-size: 20px; margin-top: 0; }
 .detail li { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 3px 0; }
 .people > span { border: 1px solid var(--line); padding: 8px 12px; }
 .people .out { opacity: 0.55; text-decoration: line-through; }

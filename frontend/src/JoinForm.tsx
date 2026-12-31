@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from 'react'
 import { ApiError, api, errorText, type Participant, type RegionMap } from './api'
-import { personLabel, regionName } from './region'
+import { personLabels, regionName } from './region'
 
 type Props = { slug: string; map: RegionMap; participants: Participant[]; onJoined: (isNew: boolean) => Promise<void> }
 
@@ -17,6 +17,7 @@ export function JoinForm({ slug, map, participants, onJoined }: Props) {
   const [busy, setBusy] = useState(false)
 
   const provinces = [...new Set(map.cells.map((c) => c.province || '광역시'))]
+  const labels = personLabels(map, participants)
   const chosenPerson = participants.find((p) => p.id === chosen)
 
   async function run(work: () => Promise<unknown>, isNew = false) {
@@ -131,7 +132,7 @@ export function JoinForm({ slug, map, participants, onJoined }: Props) {
                 disabled={busy}
                 onClick={() => choose(p.id, sameName.length ? password : '')}
               >
-                {personLabel(map, p)}
+                {labels.get(p.id)}
               </button>
             ))}
             {sameName.length > 0 && (
