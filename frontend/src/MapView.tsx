@@ -47,7 +47,7 @@ export function MapView({ map, fillOf, brush, onTap, labelOnly, highlight, child
   const national = map.code === 'KR'
   const outlined = highlight && map.cells.find((c) => c.code === highlight)
   const full = fullBox(map)
-  const pad = { top: national ? 108 : 60, bottom: 44 }
+  const pad = { top: 60, bottom: 34 }
   const cells = useRef(new Map<string, Cell>())
   cells.current = new Map(map.cells.map((c) => [c.code, c]))
 
@@ -62,7 +62,7 @@ export function MapView({ map, fillOf, brush, onTap, labelOnly, highlight, child
 
   // 지도나 화면 크기가 바뀌면 전체가 보이도록 다시 맞춘다
   useLayoutEffect(() => {
-    if (size.w && size.h) setView(fit(fullBox(map), size, { top: map.code === 'KR' ? 108 : 60, bottom: 44 }))
+    if (size.w && size.h) setView(fit(fullBox(map), size, { top: 60, bottom: 34 }))
   }, [map, size])
 
   useEffect(() => {
@@ -179,6 +179,7 @@ export function MapView({ map, fillOf, brush, onTap, labelOnly, highlight, child
         {map.cells.map((c) => (
           <Region key={c.code} code={c.code} d={c.d} fill={fillOf(c)} />
         ))}
+        {outlined && <path className="highlight halo" d={outlined.d} />}
         {outlined && <path className="highlight" d={outlined.d} />}
         {view && (
           <g className="labels" style={{ fontSize: LABEL_PX * view.scale }}>
@@ -196,11 +197,8 @@ export function MapView({ map, fillOf, brush, onTap, labelOnly, highlight, child
       </svg>
       <div className="overlay">
         {children}
-        {national && (
+        {national && !labelOnly && (
           <div className="zones">
-            <button type="button" onClick={() => goTo()}>
-              전국
-            </button>
             {Object.entries(GROUPS).map(([name, provinces]) => (
               <button key={name} type="button" onClick={() => goTo(provinces)}>
                 {name}
@@ -215,6 +213,9 @@ export function MapView({ map, fillOf, brush, onTap, labelOnly, highlight, child
         </button>
         <button type="button" aria-label="축소" onClick={() => center(1.6)}>
           −
+        </button>
+        <button type="button" className="whole" onClick={() => goTo()}>
+          전체
         </button>
       </div>
       <div className="source">

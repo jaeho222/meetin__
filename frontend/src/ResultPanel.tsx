@@ -108,7 +108,7 @@ export function ResultPanel(props: Props) {
 
       {shown && (
         <div className="detail">
-          <h2>{nameOf(shown.code)}</h2>
+          {shown.code !== decision?.region_code && <h2>{nameOf(shown.code)}</h2>}
           <ul>
             {counted.map((p, i) => {
               const level = shown.levels[i] ?? 0
@@ -137,6 +137,43 @@ export function ResultPanel(props: Props) {
         </div>
       )}
 
+      {results.not_painted.length > 0 && (
+        <p>
+          <small>
+            미입력: {results.not_painted.flatMap((id) => byId.get(id) ?? []).map((p) => `${p.icon} ${p.name}`).join(', ')}
+          </small>
+        </p>
+      )}
+
+      {counted.length === 0 ? (
+        <p>{map.name} 입력한 사람 없음</p>
+      ) : (
+        <>
+          <h2>
+            모두 가능 ({all.length})
+          </h2>
+          {all.length ? (
+            <ol className="rank">{all.slice(0, more ? LONG : SHORT.all).map((r, i) => row(r, String(i + 1)))}</ol>
+          ) : (
+            <p>없음</p>
+          )}
+          {oneOut.length > 0 && (
+            <>
+              <h2>
+                한 명만 불가
+              </h2>
+              <ol className="rank">{oneOut.slice(0, more ? LONG : SHORT.one).map((r) => row(r, '', whoCannot(r)))}</ol>
+            </>
+          )}
+          {(all.length > SHORT.all || oneOut.length > SHORT.one) && (
+            <button type="button" onClick={() => setMore(!more)}>
+              {more ? '접기' : '더 보기'}
+            </button>
+          )}
+        </>
+      )}
+
+      <h2>참여자 {participants.length}명</h2>
       <div className="people">
         {participants.map((p) =>
           me?.is_host ? (
@@ -158,44 +195,7 @@ export function ResultPanel(props: Props) {
         )}
       </div>
       {me?.is_host && (
-        <p>
-          <small>이름 누르기: 결과에서 빼기/넣기 (방장만)</small>
-        </p>
-      )}
-      {results.not_painted.length > 0 && (
-        <p>
-          <small>
-            미입력: {results.not_painted.flatMap((id) => byId.get(id) ?? []).map((p) => `${p.icon} ${p.name}`).join(', ')}
-          </small>
-        </p>
-      )}
-
-      {counted.length === 0 ? (
-        <p>{map.name} 입력한 사람 없음</p>
-      ) : (
-        <>
-          <h2>
-            <i style={{ background: 'var(--l3)' }} /> 모두 가능 ({all.length})
-          </h2>
-          {all.length ? (
-            <ol className="rank">{all.slice(0, more ? LONG : SHORT.all).map((r, i) => row(r, String(i + 1)))}</ol>
-          ) : (
-            <p>없음</p>
-          )}
-          {oneOut.length > 0 && (
-            <>
-              <h2>
-                <i style={{ background: 'var(--off)' }} /> 한 명만 불가
-              </h2>
-              <ol className="rank">{oneOut.slice(0, more ? LONG : SHORT.one).map((r) => row(r, '', whoCannot(r)))}</ol>
-            </>
-          )}
-          {(all.length > SHORT.all || oneOut.length > SHORT.one) && (
-            <button type="button" onClick={() => setMore(!more)}>
-              {more ? '접기' : '더 보기'}
-            </button>
-          )}
-        </>
+        <p className="note">이름 누르기: 결과에서 빼기/넣기 (방장만)</p>
       )}
     </>
   )

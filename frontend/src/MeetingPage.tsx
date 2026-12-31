@@ -3,6 +3,7 @@ import { ApiError, api, type Cell, errorText, type Level, type Meeting, type Reg
 import { CityList, citiesByProvince } from './CityList'
 import { CopyLink } from './CopyLink'
 import { JoinForm } from './JoinForm'
+import { Logo, logoText } from './Logo'
 import { MapView } from './MapView'
 import { DeleteNotice } from './Notice'
 import { LEVEL_NAMES, Painter } from './Painter'
@@ -48,7 +49,7 @@ export function MeetingPage({ slug }: { slug: string }) {
   }, [mapCode, needMap])
 
   useEffect(() => {
-    if (meeting) document.title = `${meeting.title} - ${logo(meeting.place)}`
+    if (meeting) document.title = `${meeting.title} - ${logoText(meeting.place)}`
   }, [meeting])
 
   const me = meeting?.participants.find((p) => p.id === meeting.me)
@@ -64,7 +65,7 @@ export function MeetingPage({ slug }: { slug: string }) {
   if (error)
     return (
       <main>
-        <h1>meetin__</h1>
+        <Logo />
         <p role="alert">{errorText(error)}</p>
         {error instanceof ApiError && error.code === 'meeting_not_found' ? (
           <a href="/">새 모임 만들기</a>
@@ -118,7 +119,7 @@ export function MeetingPage({ slug }: { slug: string }) {
     <div className="app">
       <header>
         <div>
-          <h1>{logo(meeting.place)}</h1>
+          <Logo place={meeting.place} />
           <span>{meeting.title}</span>
         </div>
         <div className="tabs" role="tablist">
@@ -150,15 +151,13 @@ export function MeetingPage({ slug }: { slug: string }) {
             : undefined
         }
       >
-        <div className="scope">
-          <select
-            aria-label="지도 범위"
-            value={scope === 'KR' ? '전국' : '도시'}
-            onChange={(e) => go(e.target.value === '전국' ? 'KR' : undefined)}
-          >
-            <option>전국</option>
-            <option>도시</option>
-          </select>
+        <div className="scope" role="group" aria-label="지도 범위">
+          <button type="button" aria-pressed={scope === 'KR'} onClick={() => scope !== 'KR' && go('KR')}>
+            전국
+          </button>
+          <button type="button" aria-pressed={scope !== 'KR'} onClick={() => scope === 'KR' && go(undefined)}>
+            도시
+          </button>
           {scope !== 'KR' && (
             <select aria-label="도시" value={scope ?? ''} onChange={(e) => go(e.target.value || undefined)}>
               <option value="">도시를 선택해주세요</option>
@@ -203,23 +202,24 @@ export function MeetingPage({ slug }: { slug: string }) {
         ) : me ? (
           <>
             <Painter paint={paint} brush={brush} onBrush={setBrush} />
-            <p className="me">
-              {personLabel(national, me)}
-              {me.is_host && ' (방장)'} <small>· 참여자 {meeting.participants.length}명</small>
-            </p>
+            <div className="me">
+              <span>
+                {personLabel(national, me)}
+                {me.is_host && ' (방장)'}
+                <small>참여자 {meeting.participants.length}명</small>
+              </span>
+              <CopyLink />
+            </div>
           </>
         ) : (
           <JoinForm slug={slug} map={national} participants={meeting.participants} onJoined={joined} />
         )}
-        <CopyLink />
+        {(tab === 'results' || !me || picking) && <CopyLink />}
         <DeleteNotice after={meeting.delete_after} />
       </section>
     </div>
   )
 }
-
-/** 지역이 정해지면 빈칸이 채워진다. meetin__ -> meetin 대전 */
-const logo = (place: string | null) => (place ? `meetin ${place}` : 'meetin__')
 
 /** 잠깐 보였다 사라지는 안내 */
 function useToast() {
