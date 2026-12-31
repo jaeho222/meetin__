@@ -1,0 +1,56 @@
+# 배포용 실행. 서버에서는 deploy/update.sh가 사용한다.
+name: meetin-prod
+
+x-common: &common
+  restart: unless-stopped
+  logging:                       # 로그가 디스크를 채우지 않게 한다
+    driver: json-file
+    options: { max-size: 10m, max-file: "3" }
+
+services:
+  db:
+    <<: *common
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_DB: app
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?.env에 POSTGRES_PASSWORD가 없음}
+    volumes: [db-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d app"]
+      interval: 10s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    <<: *common
+    image: ghcr.io/jaeho222/meetin-backend:${TAG:-latest}
+    build: { context: ./backend, target: prod }
+    environment:
+      DATABASE_URL: postgresql://app:${POSTGRES_PASSWORD}@db:5432/app
+      SECRET_KEY: ${SECRET_KEY:?.env에 SECRET_KEY가 없음}
+    depends_on:
+      db: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+      start_interval: 2s
+
+  web:
+    <<: *common
+    image: ghcr.io/jaeho222/meetin-web:${TAG:-latest}
+    build: { context: ./frontend, target: prod }
+    environment:
+      DOMAIN: ${DOMAIN:?.env에 DOMAIN이 없음}
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes: [caddy-data:/data, caddy-config:/config]     # HTTPS 인증서 보관
+    depends_on:
+      backend: { condition: service_healthy }
+
+volumes:
+  db-data:
+  caddy-data:
+  caddy-config:
