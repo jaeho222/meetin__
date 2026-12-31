@@ -71,8 +71,9 @@ form > .go { margin-top: 8px; }
 .panel > button { align-self: flex-start; }
 .panel.tall { height: 50vh; height: 50dvh; }
 .panel h2:first-child { margin-top: 0; }
-/* 넓은 화면, 그리고 휴대폰을 가로로 돌렸을 때 */
-@media (min-width: 860px), (orientation: landscape) and (max-height: 500px) {
+/* 넓은 화면, 그리고 휴대폰을 가로로 돌렸을 때.
+   세로로 든 휴대폰도 키보드가 올라오면 높이가 폭보다 작아져 landscape가 되므로 폭까지 본다 */
+@media (min-width: 860px), (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
   .app { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) min(380px, 45vw); }
   .app header { grid-column: 1 / -1; }
   .panel, .panel.tall { height: auto; max-height: none; border-top: 0; border-left: 1px solid var(--line); padding: 20px; }
