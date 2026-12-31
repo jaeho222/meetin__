@@ -72,6 +72,7 @@ jobs:
       contents: read
       packages: write
     env:
+      COMPOSE_FILE: compose.prod.yaml:deploy/ci.yaml
       DOMAIN: localhost
       POSTGRES_PASSWORD: ci-password
       SECRET_KEY: ci-only-secret-key-0123456789abcdef
@@ -79,16 +80,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: bash -n deploy/setup.sh deploy/update.sh && shellcheck deploy/*.sh
-      - run: docker compose -f compose.prod.yaml build
-      - name: 80, 443 포트를 쓰는 프로그램 보기
-        run: sudo ss -ltnp '( sport = :80 or sport = :443 )'; systemctl list-units --type=service --state=running --no-pager
-      - run: docker compose -f compose.prod.yaml up --detach --no-build --wait --wait-timeout 180
+      - run: docker compose build
+      - run: docker compose up --detach --no-build --wait --wait-timeout 180
       - name: 모임을 만들고 입장해서 색칠과 결과까지 확인
         run: python3 deploy/smoke_test.py https://localhost
       - name: 메모리 사용량
         run: docker stats --no-stream --format 'table {{.Name}}\t{{.MemUsage}}'
       - if: failure()
-        run: docker compose -f compose.prod.yaml logs
+        run: docker compose logs
       - name: 이미지 올리기
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
