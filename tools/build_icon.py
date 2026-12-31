@@ -23,7 +23,8 @@ regions = {
 }
 cells = json.load(open(PUBLIC / "map/KR.json", encoding="utf-8"))["cells"]
 paths = "".join(
-    f'<path d="{c["d"]}" fill="{(k := COLORS[draft_level(regions["11"], regions[c["code"]])])}" stroke="{k}"/>' for c in cells
+    f'<path d="{c["d"]}" fill="{(k := COLORS[draft_level(regions["11"], regions[c["code"]])])}" stroke="{k}"/>'
+    for c in cells
 )
 page_html = f"""<body style="margin:0"><svg id="s" xmlns="http://www.w3.org/2000/svg" style="display:block">
 <g stroke-width="10" stroke-linejoin="round">{paths}</g></svg>"""
