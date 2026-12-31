@@ -1,7 +1,6 @@
-import { memo, type PointerEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { memo, type PointerEvent, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Cell, RegionMap } from './api'
 import { type Box, boxOf, fit, pan, type Size, type View, zoom } from './camera'
-import { MapSource } from './Notice'
 
 type Props = {
   map: RegionMap
@@ -9,10 +8,12 @@ type Props = {
   /** 있으면 한 손가락 드래그로 색칠, 없으면 한 손가락으로 지도를 움직인다. */
   brush?: { begin: () => void; paint: (cell: Cell) => void; end: () => void; cancel: () => void }
   onTap?: (cell: Cell) => void
-  /** 이 도시 이름만 보여준다 (도시 고르기 화면) */
-  labelOnly?: (cell: Cell) => boolean
+  /** 도시 고르기 화면. 도시 이름만 작게 보여준다 */
+  picking?: boolean
   /** 테두리로 강조할 칸 */
   highlight?: string
+  /** 지도 아래쪽 한 줄 */
+  note?: ReactNode
   children?: ReactNode
 }
 type Point = { x: number; y: number }
@@ -26,6 +27,7 @@ const GROUPS: Record<string, string[]> = {
   제주: ['제주'],
 }
 const LABEL_PX = 12.5
+const CITY_PX = 10 // 도시 고르기 화면. 이름이 칸 밖으로 나오지 않게 작게
 const TAP_PX = 8
 
 const fullBox = (m: RegionMap): Box => {
@@ -37,7 +39,26 @@ const Region = memo(({ code, d, fill }: { code: string; d: string; fill: string 
   <path data-code={code} d={d} style={{ fill }} />
 ))
 
-export function MapView({ map, fillOf, brush, onTap, labelOnly, highlight, children }: Props) {
+const shapes = new Map<string, Path2D>()
+const canvas = document.createElement('canvas').getContext('2d')
+// 가운데부터 시작해 조금씩 옮겨본다 (화면 픽셀)
+const SHIFTS = [0, -3, 3, -6, 6, -9, 9, -12, 12]
+  .flatMap((dx) => [0, -3, 3, -6, 6, -9, 9].map((dy) => ({ dx, dy })))
+  .sort((a, b) => Math.hypot(a.dx, a.dy) - Math.hypot(b.dx, b.dy))
+
+/** 이름이 칸 밖으로 나오지 않는 자리. 없으면 undefined. */
+function placeInside(c: Cell, scale: number): Point | undefined {
+  let shape = shapes.get(c.code)
+  if (!shape) shapes.set(c.code, (shape = new Path2D(c.d)))
+  const w = c.label.length * CITY_PX * 0.46 * scale
+  const h = CITY_PX * 0.36 * scale
+  const inside = (x: number, y: number) =>
+    [-w, w].every((dx) => [-h, h].every((dy) => canvas?.isPointInPath(shape, x + dx, y + dy)))
+  const spot = SHIFTS.find(({ dx, dy }) => inside(c.x + dx * scale, c.y + dy * scale))
+  return spot && { x: c.x + spot.dx * scale, y: c.y + spot.dy * scale }
+}
+
+export function MapView({ map, fillOf, brush, onTap, picking, highlight, note, children }: Props) {
   const svg = useRef<SVGSVGElement>(null)
   const [size, setSize] = useState<Size>({ w: 0, h: 0 })
   const [view, setView] = useState<View>()
@@ -155,6 +176,12 @@ export function MapView({ map, fillOf, brush, onTap, labelOnly, highlight, child
     }
   }
 
+  // 도시 고르기: 확대할 때만 다시 계산한다
+  const spots = useMemo(() => {
+    if (!picking || !view?.scale) return
+    return new Map(map.cells.filter((c) => c.city).map((c) => [c.code, placeInside(c, view.scale)]))
+  }, [picking, map, view?.scale])
+
   const center = (factor: number) => setView((v) => v && zoom(v, factor, size.w / 2, size.h / 2, full))
   const goTo = (names?: string[]) => {
     const picked = names
@@ -182,12 +209,12 @@ export function MapView({ map, fillOf, brush, onTap, labelOnly, highlight, child
         {outlined && <path className="highlight halo" d={outlined.d} />}
         {outlined && <path className="highlight" d={outlined.d} />}
         {view && (
-          <g className="labels" style={{ fontSize: LABEL_PX * view.scale }}>
+          <g className="labels" style={{ fontSize: (picking ? CITY_PX : LABEL_PX) * view.scale }}>
             {map.cells.map((c) => {
               const room = Math.sqrt(c.area) / view.scale
-              const visible = labelOnly && !labelOnly(c) ? false : room > c.label.length * (national ? LABEL_PX : 9) + 2
-              return visible ? (
-                <text key={c.code} x={c.x} y={c.y}>
+              const spot = spots ? spots.get(c.code) : room > c.label.length * (national ? LABEL_PX : 9) + 2 ? c : undefined
+              return spot ? (
+                <text key={c.code} x={spot.x} y={spot.y}>
                   {c.label}
                 </text>
               ) : null
@@ -197,7 +224,7 @@ export function MapView({ map, fillOf, brush, onTap, labelOnly, highlight, child
       </svg>
       <div className="overlay">
         {children}
-        {national && !labelOnly && (
+        {national && !picking && (
           <div className="zones">
             {Object.entries(GROUPS).map(([name, provinces]) => (
               <button key={name} type="button" onClick={() => goTo(provinces)}>
@@ -218,9 +245,7 @@ export function MapView({ map, fillOf, brush, onTap, labelOnly, highlight, child
           전체
         </button>
       </div>
-      <div className="source">
-        <MapSource />
-      </div>
+      {note && <div className="mapnote">{note}</div>}
     </div>
   )
 }

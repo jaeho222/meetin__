@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError, api, type Cell, errorText, type Level, type Meeting, type RegionMap } from './api'
-import { CityList, citiesByProvince } from './CityList'
+import { citiesByProvince } from './region'
 import { CopyLink } from './CopyLink'
 import { JoinForm } from './JoinForm'
 import { Logo, logoText } from './Logo'
 import { MapView } from './MapView'
-import { DeleteNotice } from './Notice'
+import { MapSource } from './Notice'
 import { LEVEL_NAMES, Painter } from './Painter'
 import { personLabels, regionName } from './region'
 import { ResultPanel } from './ResultPanel'
@@ -110,7 +110,7 @@ export function MeetingPage({ slug }: { slug: string }) {
 
   const resultOf = new Map(results?.regions.map((r) => [r.code, r]))
   function fillOf(c: Cell) {
-    if (picking) return c.city ? 'var(--l2)' : 'var(--off)'
+    if (picking) return 'var(--bg)'
     if (tab === 'results') return resultColor(resultOf.get(c.code), results?.counted.length ?? 0)
     return paint.levels ? `var(--l${paint.levels[c.code] ?? 0})` : 'var(--bg)'
   }
@@ -125,7 +125,7 @@ export function MeetingPage({ slug }: { slug: string }) {
   }
 
   return (
-    <div className="app">
+    <div className={picking ? 'app picking' : 'app'}>
       <header>
         <div>
           <Logo place={meeting.place} />
@@ -143,8 +143,9 @@ export function MeetingPage({ slug }: { slug: string }) {
       <MapView
         map={map}
         fillOf={fillOf}
-        labelOnly={picking ? (c) => !!c.city : undefined}
+        picking={picking}
         onTap={tap}
+        note={picking ? <MapSource /> : !me && <p>모임 장소 정하는 중 - 이름 입력 후 지역 선택</p>}
         highlight={tab === 'results' && !picking ? (selected ?? results?.decision?.region_code) : undefined}
         brush={
           tab === 'mine' && paint.levels && !picking && map.code === scope
@@ -186,10 +187,8 @@ export function MeetingPage({ slug }: { slug: string }) {
           {toast}
         </div>
       </MapView>
-      <section ref={panel} className={tab === 'results' ? 'panel tall' : 'panel'} aria-label={tab === 'results' ? '결과' : '입력'}>
-        {picking ? (
-          <CityList national={national} onPick={go} />
-        ) : tab === 'results' ? (
+      <section ref={panel} className={tab === 'results' ? 'panel tall' : 'panel'} aria-label={tab === 'results' ? '결과' : '입력'} hidden={picking}>
+        {tab === 'results' ? (
           results && map.code === scope ? (
             <ResultPanel
               key={scope}
@@ -224,7 +223,7 @@ export function MeetingPage({ slug }: { slug: string }) {
           <JoinForm slug={slug} map={national} participants={meeting.participants} onJoined={joined} />
         )}
         {(tab === 'results' || !me || picking) && <CopyLink />}
-        <DeleteNotice after={meeting.delete_after} />
+        <MapSource />
       </section>
     </div>
   )

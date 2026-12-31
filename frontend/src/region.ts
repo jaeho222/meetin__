@@ -21,3 +21,14 @@ export function personLabels(map: RegionMap, people: Participant[]): Map<number,
   }
   return labels
 }
+
+/** 도시 지도가 있는 곳을 도별로 묶는다. 드롭다운에 쓴다. */
+export const citiesByProvince = (national: RegionMap) => {
+  const groups = new Map<string, RegionMap['cells']>()
+  for (const c of national.cells) {
+    if (!c.city) continue
+    const key = c.province || '광역시'
+    groups.set(key, [...(groups.get(key) ?? []), c])
+  }
+  return [...groups]
+}
