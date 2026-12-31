@@ -7,7 +7,7 @@ import { Logo, logoText } from './Logo'
 import { MapView } from './MapView'
 import { DeleteNotice } from './Notice'
 import { LEVEL_NAMES, Painter } from './Painter'
-import { personLabel, regionName } from './region'
+import { personLabels, regionName } from './region'
 import { ResultPanel } from './ResultPanel'
 import { resultColor } from './resultColor'
 import { usePaint } from './usePaint'
@@ -204,7 +204,7 @@ export function MeetingPage({ slug }: { slug: string }) {
             <Painter paint={paint} brush={brush} onBrush={setBrush} />
             <div className="me">
               <span>
-                {personLabel(national, me)}
+                {personLabels(national, meeting.participants).get(me.id)}
                 {me.is_host && ' (방장)'}
                 <small>참여자 {meeting.participants.length}명</small>
               </span>

@@ -9,7 +9,15 @@ export function regionName(map: RegionMap, code: string): string {
   return AMBIGUOUS.has(cell.name) ? `${cell.name}(${cell.province})` : cell.name
 }
 
-/** 동명이인을 구분하도록 아이콘, 이름, 출발지를 함께 보여준다. */
-export function personLabel(map: RegionMap, p: Participant): string {
-  return `${p.icon} ${p.name}${p.origin_code ? ` · ${regionName(map, p.origin_code)}` : ''}`
+/** 이름과 출발지. 둘 다 같은 사람이 있으면 나중에 들어온 사람에게 번호를 붙여 구분한다. */
+export function personLabels(map: RegionMap, people: Participant[]): Map<number, string> {
+  const seen = new Map<string, number>()
+  const labels = new Map<number, string>()
+  for (const p of [...people].sort((a, b) => a.id - b.id)) {
+    const label = p.origin_code ? `${p.name} · ${regionName(map, p.origin_code)}` : p.name
+    const n = (seen.get(label) ?? 0) + 1
+    seen.set(label, n)
+    labels.set(p.id, n > 1 ? `${label} (${n})` : label)
+  }
+  return labels
 }
