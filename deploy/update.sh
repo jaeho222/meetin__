@@ -4,15 +4,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 compose=(sudo --preserve-env=TAG docker compose -f compose.prod.yaml)
 
-# 바꾸기 전에 DB를 백업하고 최근 7개만 남긴다
-if [ -n "$("${compose[@]}" ps --quiet --status running db)" ]; then
-  mkdir -p backups
-  chmod 700 backups
-  file="backups/$(date +%Y%m%d-%H%M%S).sql.gz"
-  "${compose[@]}" exec -T db pg_dump -U app app | gzip > "$file"
-  echo "백업: $file"
-  find backups -name '*.sql.gz' | sort -r | tail -n +8 | while read -r old; do rm -- "$old"; done
-fi
+# 바꾸기 전에 DB를 백업한다. 백업하지 못하면 업데이트하지 않는다
+./deploy/backup.sh
 
 git pull --ff-only
 "${compose[@]}" pull

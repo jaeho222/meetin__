@@ -125,7 +125,7 @@ export function MeetingPage({ slug }: { slug: string }) {
   }
 
   return (
-    <div className={picking ? 'app picking' : 'app'}>
+    <div className={picking ? 'app picking' : !me && tab === 'mine' ? 'app joining' : 'app'}>
       <header>
         <div>
           <Logo place={meeting.place} />

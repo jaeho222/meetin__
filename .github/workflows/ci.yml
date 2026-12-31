@@ -79,11 +79,13 @@ jobs:
       TAG: ${{ github.sha }}
     steps:
       - uses: actions/checkout@v4
-      - run: bash -n deploy/setup.sh deploy/update.sh && shellcheck deploy/*.sh
+      - run: shellcheck deploy/*.sh
       - run: docker compose build
       - run: docker compose up --detach --no-build --wait --wait-timeout 180
       - name: 모임을 만들고 입장해서 색칠과 결과까지 확인
         run: python3 deploy/smoke_test.py https://localhost
+      - name: 백업이 되는지, 못 하면 실패로 끝나는지
+        run: ./deploy/test_backup.sh
       - name: 메모리 사용량
         run: docker stats --no-stream --format 'table {{.Name}}\t{{.MemUsage}}'
       - if: failure()

@@ -50,6 +50,7 @@ cd meetin__
 | 할 일 | 명령 |
 |---|---|
 | 새 버전 올리기 (DB 백업 포함) | `./deploy/update.sh` |
+| DB만 백업하기 | `./deploy/backup.sh` |
 | 이전 버전으로 되돌리기 | `TAG=커밋번호 ./deploy/update.sh` |
 | 잘 되는지 확인 (시험 모임이 하나 생김) | `python3 deploy/smoke_test.py https://meetinblank.com` |
 | 로그 보기 | `sudo docker compose -f compose.prod.yaml logs --tail 100` |

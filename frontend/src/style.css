@@ -77,7 +77,15 @@ form > .go { margin-top: 8px; }
   .app header { grid-column: 1 / -1; }
   .panel, .panel.tall { height: auto; max-height: none; border-top: 0; border-left: 1px solid var(--line); padding: 20px; }
   .panel .source, .mapnote .source { text-align: right; letter-spacing: -0.02em; }
+}
+@media (min-width: 860px) {
   .home main > .source { position: fixed; right: 20px; bottom: 16px; }
+}
+/* 이름을 넣는 동안 키보드가 올라오면 세로로 든 휴대폰도 높이가 폭보다 작아져 위의 가로 배치가 된다.
+   입력 칸이 좁아지므로 이때만 위아래 배치를 지킨다 */
+@media (max-width: 559.98px) {
+  .app.joining { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
+  .joining .panel { max-height: 50vh; max-height: 50dvh; border-top: 1px solid var(--line); border-left: 0; padding: 12px 16px; }
 }
 
 .stage { position: relative; overflow: hidden; }
