@@ -27,8 +27,8 @@ def browser():
     )
 
 
-def call(b, method, path, body=None):
-    request = urllib.request.Request(base + path, method=method)
+def call(b, method, path, body=None, agent="meetin-smoke-test"):
+    request = urllib.request.Request(base + path, method=method, headers={"User-Agent": agent})
     if body is not None:
         request.data = json.dumps(body).encode()
         request.add_header("Content-Type", "application/json")
@@ -66,6 +66,9 @@ check("내부 문서는 밖에서 안 보임", b'"openapi"' not in call(me, "GET
 
 slug = json.loads(call(me, "POST", "/api/meetings", {"title": "배포 확인"})[2])["slug"]
 api = f"/api/meetings/{slug}"
+bot, person = "facebookexternalhit/1.1; kakaotalk-scrap/1.0", "Mozilla/5.0 KAKAOTALK 11.0"
+check("링크 미리보기에 모임 이름", "배포 확인" in call(stranger, "GET", f"/m/{slug}", agent=bot)[2].decode())
+check("카카오톡으로 들어온 사람은 평소 화면", b'id="root"' in call(stranger, "GET", f"/m/{slug}", agent=person)[2])
 person = {"name": "확인", "password": "1234", "origin_code": "11"}
 status, headers, body = call(me, "POST", f"{api}/participants", person)
 check("입장, 안전한 쿠키", status == 201 and "Secure" in headers["Set-Cookie"], body)

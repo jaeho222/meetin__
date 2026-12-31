@@ -1,7 +1,7 @@
 import { type FormEvent, useState } from 'react'
 import { api, errorText } from './api'
 import { Logo } from './Logo'
-import { DeleteNotice, MapSource } from './Notice'
+import { MapSource } from './Notice'
 
 export function Home() {
   const [title, setTitle] = useState('')
@@ -28,6 +28,7 @@ export function Home() {
         <Logo />
       </header>
       <main>
+        <h2>모임 장소 정하기</h2>
         <p>각자 갈 수 있는 지역 색칠 → 겹치는 곳 확인</p>
         <form onSubmit={submit}>
           <label>
@@ -43,7 +44,6 @@ export function Home() {
             </p>
           )}
         </form>
-        <DeleteNotice />
         <MapSource />
       </main>
     </div>

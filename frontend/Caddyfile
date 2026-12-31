@@ -25,6 +25,17 @@ www.{$DOMAIN} {
 		reverse_proxy backend:8000
 	}
 
+	# 링크 미리보기를 만드는 프로그램에게는 모임 이름이 든 짧은 문서를 준다.
+	# 카카오톡 안 브라우저(KAKAOTALK)로 들어온 사람은 여기에 걸리지 않는다.
+	@preview {
+		path /m/*
+		header_regexp User-Agent (?i)(kakaotalk-scrap|facebookexternalhit|twitterbot|slackbot|discordbot|telegrambot|whatsapp|linespider|yeti)
+	}
+	handle @preview {
+		rewrite * /api/preview{uri}
+		reverse_proxy backend:8000
+	}
+
 	handle {
 		root * /srv
 		# 모임 화면은 검색 결과에 나오지 않게 한다

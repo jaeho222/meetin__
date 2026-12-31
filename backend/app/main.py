@@ -10,7 +10,7 @@ from app.config import settings
 from app.db import load_national, load_scopes
 from app.errors import add_error_handlers
 from app.purge import purge_every_day
-from app.routers import choices, health, meetings, results
+from app.routers import choices, health, meetings, preview, results
 
 
 @asynccontextmanager
@@ -32,3 +32,4 @@ app.include_router(health.router, prefix="/api")
 app.include_router(meetings.router, prefix="/api/meetings")
 app.include_router(choices.router, prefix="/api/meetings")
 app.include_router(results.router, prefix="/api/meetings")
+app.include_router(preview.router, prefix="/api/preview")
