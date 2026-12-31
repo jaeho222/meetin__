@@ -68,7 +68,7 @@ export function MapView({ map, fillOf, brush, onTap, picking, highlight, note, c
   const national = map.code === 'KR'
   const outlined = highlight && map.cells.find((c) => c.code === highlight)
   const full = fullBox(map)
-  const pad = { top: 60, bottom: 34 }
+  const pad = { top: 74, bottom: 34 }
   const cells = useRef(new Map<string, Cell>())
   cells.current = new Map(map.cells.map((c) => [c.code, c]))
 
@@ -83,7 +83,7 @@ export function MapView({ map, fillOf, brush, onTap, picking, highlight, note, c
 
   // 지도나 화면 크기가 바뀌면 전체가 보이도록 다시 맞춘다
   useLayoutEffect(() => {
-    if (size.w && size.h) setView(fit(fullBox(map), size, { top: 60, bottom: 34 }))
+    if (size.w && size.h) setView(fit(fullBox(map), size, { top: 74, bottom: 34 }))
   }, [map, size])
 
   useEffect(() => {

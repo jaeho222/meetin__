@@ -145,7 +145,7 @@ export function MeetingPage({ slug }: { slug: string }) {
         fillOf={fillOf}
         picking={picking}
         onTap={tap}
-        note={picking ? <MapSource /> : !me && <p>모임 장소 정하는 중 - 이름 입력 후 지역 선택</p>}
+        note={picking && <MapSource />}
         highlight={tab === 'results' && !picking ? (selected ?? results?.decision?.region_code) : undefined}
         brush={
           tab === 'mine' && paint.levels && !picking && map.code === scope
@@ -183,6 +183,9 @@ export function MeetingPage({ slug }: { slug: string }) {
             </select>
           )}
         </div>
+        {tab === 'mine' && !picking && (
+          <p className="guide">모임 장소 정하는 중 - {me ? '지역 선택' : '이름 입력 후 지역 선택'}</p>
+        )}
         <div className="toast" role="status" hidden={!toast}>
           {toast}
         </div>
