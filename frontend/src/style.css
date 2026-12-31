@@ -43,15 +43,17 @@ form > .go { margin-top: 8px; }
 .people { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
 [hidden] { display: none !important; }
 
-/* 첫 화면: 위에 붙지 않게 내리고, 글자와 입력 칸을 크게. 안내 문구는 맨 아래 */
-.home { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; max-width: 600px; padding: 16vh 24px 20px; }
-.home h1 { font-size: 44px; line-height: 1.2; margin-bottom: 10px; }
-.home > p { font-size: 18px; margin-bottom: 36px; }
+/* 첫 화면: 로고는 모임 화면과 같은 자리. 입력 칸은 가운데쯤, 안내 문구는 맨 아래 */
+.home { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+.home header { padding: 14px 16px; border-bottom: 1px solid var(--line); }
+.home header h1 { margin: 0; font-size: 18px; line-height: 1.25; }
+.home main { flex: 1; display: flex; flex-direction: column; width: 100%; max-width: 600px; padding: 14vh 16px 20px; }
+.home main > p { font-size: 18px; margin-bottom: 28px; }
 .home form { margin-bottom: 48px; }
 .home label { font-size: 18px; }
 .home input { min-height: 56px; margin-top: 6px; font-size: 20px; }
 .home .go { min-height: 52px; margin-top: 12px; padding: 0 28px; font-size: 18px; }
-.home > .note { font-size: 13px; margin: 0 0 4px; }
+.home main > .note { font-size: 13px; margin: 0 0 4px; }
 .home form + .note { margin-top: auto; }
 
 /* 모임 화면: 지도가 남는 공간을 채우고, 아래(넓은 화면은 오른쪽)에 입력 칸 */
