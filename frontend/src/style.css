@@ -95,7 +95,8 @@ form > .go { margin-top: 8px; }
 .zones { display: flex; overflow-x: auto; scrollbar-width: none; padding-right: 12px; }
 .zones button { flex: none; padding: 0 9px; font-size: 15px; background: var(--bg); }
 .zones button + button { border-left: 0; }
-.overlay .toast { order: 1; grid-column: 1 / -1; justify-self: start; background: var(--ink); color: var(--bg); padding: 6px 12px; font-size: 15px; pointer-events: none; }
+.overlay .guide { order: 1; grid-column: 1 / -1; margin: 0; font-size: 12px; line-height: 1.2; pointer-events: none; }
+.overlay .toast { order: 2; grid-column: 1 / -1; justify-self: start; background: var(--ink); color: var(--bg); padding: 6px 12px; font-size: 15px; pointer-events: none; }
 .zoom { position: absolute; right: 12px; bottom: 26px; display: grid; }
 .zoom button + button { border-top: 0; }
 .zoom .whole { font-size: 14px; }
