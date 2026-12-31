@@ -27,8 +27,12 @@ pass "꺼진 DB: 켜고 백업"
 
 mv .env env.away
 if ./deploy/backup.sh; then echo "실패 상태 확인이 안 되는데 성공으로 끝남"; exit 1; fi
-if ./deploy/update.sh > /tmp/update.log 2>&1; then echo "실패 백업 없이 업데이트됨"; exit 1; fi
-grep -q "백업하지 못했습니다" /tmp/update.log
+# 가짜 git을 앞에 두어, 백업에 실패한 뒤 다음 단계(git pull)로 넘어가는지 본다
+mkdir -p /tmp/fake
+printf '#!/bin/sh\ntouch /tmp/fake/called\n' > /tmp/fake/git
+chmod +x /tmp/fake/git
+if PATH="/tmp/fake:$PATH" ./deploy/update.sh; then echo "실패 백업 없이 업데이트됨"; exit 1; fi
+if [ -e /tmp/fake/called ]; then echo "실패 백업에 실패했는데 다음 단계로 넘어감"; exit 1; fi
 mv env.away .env
 [ "$(count)" = 2 ]
 pass "상태 확인 실패: 백업도 업데이트도 멈춤"

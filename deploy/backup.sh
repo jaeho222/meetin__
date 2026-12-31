@@ -25,6 +25,9 @@ file="backups/$(date +%Y%m%d-%H%M%S).sql.gz"
 # 다 끝난 것만 .sql.gz 이름을 갖게 해서, 만들다 만 파일이 정상 백업을 밀어내지 않게 한다
 trap 'rm -f -- "$file.part"' EXIT
 "${compose[@]}" exec -T db pg_dump -U app app | gzip > "$file.part"
+# 중간에 끊긴 백업을 성공으로 치지 않는다. pg_dump는 끝까지 썼을 때만 이 문구를 남긴다
+gunzip -c "$file.part" | tail -n 5 | grep 'PostgreSQL database dump complete' > /dev/null
 mv -- "$file.part" "$file"
 echo "백업: $file"
-find backups -name '*.sql.gz' | sort -r | tail -n +8 | while read -r old; do rm -- "$old"; done
+find backups -maxdepth 1 -type f -name '*.sql.gz' | sort -r | tail -n +8 | while read -r old; do rm -- "$old"; done ||
+  echo "오래된 백업을 지우지 못했습니다. 새 백업은 정상입니다." >&2
