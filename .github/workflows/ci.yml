@@ -80,6 +80,8 @@ jobs:
       - uses: actions/checkout@v4
       - run: bash -n deploy/setup.sh deploy/update.sh && shellcheck deploy/*.sh
       - run: docker compose -f compose.prod.yaml build
+      - name: 80, 443 포트를 쓰는 프로그램 보기
+        run: sudo ss -ltnp '( sport = :80 or sport = :443 )'; systemctl list-units --type=service --state=running --no-pager
       - run: docker compose -f compose.prod.yaml up --detach --no-build --wait --wait-timeout 180
       - name: 모임을 만들고 입장해서 색칠과 결과까지 확인
         run: python3 deploy/smoke_test.py https://localhost
