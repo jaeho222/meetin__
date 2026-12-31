@@ -37,6 +37,8 @@ export function ResultPanel(props: Props) {
 
   const all = regions.filter((r) => r.no_count === 0)
   const oneOut = counted.length > 1 ? regions.filter((r) => r.no_count === 1) : []
+  // 모두 가능한 곳도, 한 명만 불가한 곳도 없을 때 보여줄 차선책
+  const nearest = all.length || oneOut.length ? [] : regions.filter((r) => r.no_count < counted.length)
   const shown = regions.find((r) => r.code === (selected ?? decision?.region_code))
   const decidedCity = national.cells.find((c) => map.code === 'KR' && c.code === decision?.region_code && c.city)
 
@@ -166,7 +168,15 @@ export function ResultPanel(props: Props) {
               <ol className="rank">{oneOut.slice(0, more ? LONG : SHORT.one).map((r) => row(r, '', whoCannot(r)))}</ol>
             </>
           )}
-          {(all.length > SHORT.all || oneOut.length > SHORT.one) && (
+          {nearest.length > 0 && (
+            <>
+              <h2>가능한 사람이 많은 곳</h2>
+              <ol className="rank">
+                {nearest.slice(0, more ? LONG : SHORT.all).map((r) => row(r, '', `${r.no_count}명 불가`))}
+              </ol>
+            </>
+          )}
+          {(all.length > SHORT.all || oneOut.length > SHORT.one || nearest.length > SHORT.all) && (
             <button type="button" onClick={() => setMore(!more)}>
               {more ? '접기' : '더 보기'}
             </button>

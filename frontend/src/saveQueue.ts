@@ -23,6 +23,11 @@ export class SaveQueue {
     private readonly retryMs = 3000,
   ) {}
 
+  /** 보내는 중이거나 기다리는 색칠이 없는지 */
+  get idle() {
+    return !this.sending && !this.pending.size
+  }
+
   add(changes: Change[]) {
     for (const c of changes) this.pending.set(c.region_code, c.level)
     void this.flush()

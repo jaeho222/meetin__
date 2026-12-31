@@ -11,6 +11,7 @@ export function usePaint(slug: string, scope: string | undefined, joined: boolea
   const store = useRef<Record<string, Levels>>({})
   const history = useRef<Record<string, Levels[]>>({})
   const stroke = useRef<Levels | null>(null) // 지금 긋는 선이 바꾼 칸들의 원래 값
+  const edits = useRef(0) // 칠한 횟수
   const [, redraw] = useReducer((n: number) => n + 1, 0)
   const [save, setSave] = useState<{ state: SaveState; error?: unknown }>({ state: 'idle' })
   const [loadError, setLoadError] = useState<unknown>()
@@ -49,12 +50,28 @@ export function usePaint(slug: string, scope: string | undefined, joined: boolea
     }
   }, [queue])
 
+  // 다른 기기나 탭에서 칠하고 돌아오면 새로 받는다. 그 사이 여기서 칠했으면 받은 것을 버린다
+  useEffect(() => {
+    if (!joined || !scope) return
+    const reload = async () => {
+      if (document.visibilityState !== 'visible' || !store.current[scope] || !queue.idle || stroke.current) return
+      const before = edits.current
+      const next = await api.myChoices(slug, scope).catch(() => undefined)
+      if (!next || edits.current !== before) return
+      store.current[scope] = next.levels
+      redraw()
+    }
+    document.addEventListener('visibilitychange', reload)
+    return () => document.removeEventListener('visibilitychange', reload)
+  }, [slug, scope, joined, queue])
+
   const levels = scope && joined ? store.current[scope] : undefined
   const steps = (scope && history.current[scope]) || []
 
   /** 바꾼 값을 적용하고 저장한다. */
   function apply(next: Levels) {
     if (!levels) return
+    edits.current++
     Object.assign(levels, next)
     queue.add(Object.entries(next).map(([region_code, level]): Change => ({ region_code, level })))
     redraw()
@@ -72,6 +89,7 @@ export function usePaint(slug: string, scope: string | undefined, joined: boolea
     canErase: !!levels && Object.values(levels).some((l) => l > 0),
 
     begin() {
+      edits.current++
       stroke.current = {}
     },
     paint(code: string, level: Level) {

@@ -45,7 +45,16 @@ export function MeetingPage({ slug }: { slug: string }) {
   const mapCode = scope ?? 'KR'
   const needMap = !maps[mapCode]
   useEffect(() => {
-    if (needMap) api.map(mapCode).then((m) => setMaps((all) => ({ ...all, [m.code]: m })), setError)
+    if (!needMap) return
+    api.map(mapCode).then(
+      (m) => setMaps((all) => ({ ...all, [m.code]: m })),
+      (e: unknown) => {
+        if (mapCode === 'KR') return setError(e)
+        // 도시 지도만 못 받았으면 전국으로 돌아간다. 화면을 닫지 않아야 아직 저장 못 한 색칠이 남는다
+        setScope((now) => (now === mapCode ? 'KR' : now))
+        showToast(errorText(e), 4000)
+      },
+    )
   }, [mapCode, needMap])
 
   useEffect(() => {
